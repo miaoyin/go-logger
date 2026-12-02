@@ -1,10 +1,10 @@
 package zap
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
+	"github.com/miaoyin/go-logger"
 	"github.com/miaoyin/go-logger/lumberjack"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
@@ -42,8 +42,15 @@ func TestZap_base(t *testing.T) {
 	logger.Info("hello world")
 }
 
-// TestFileWrite_close 文件类型关闭
-func TestFileWrite_close(t *testing.T) {
-	w := zapcore.NewMultiWriteSyncer(zapcore.AddSync(os.Stdout), zapcore.AddSync(os.Stderr))
-	fmt.Println(w)
+func TestLog_Caller(t *testing.T) {
+	logger.String("a", "1")
+	opts := NewDefaultCoreOption()
+	opts.Level = zap.NewAtomicLevelAt(zap.InfoLevel)
+	opts.Writers = append(opts.Writers, zapcore.AddSync(os.Stdout))
+	_, log, err := BuildCore(opts)
+	assert.NoError(t, err)
+	log.Info("123", zap.Int("int", 123))
+
+	wp := New(log)
+	wp.Info("456", logger.String("string", "abc"))
 }

@@ -11,7 +11,7 @@ type zapLogger struct {
 }
 
 func New(raw *zap.Logger) logger.Logger {
-    return &zapLogger{raw: raw.WithOptions(zap.AddCallerSkip(2))}
+    return &zapLogger{raw: raw.WithOptions(zap.AddCallerSkip(1))}
 }
 
 func (z *zapLogger) Debug(msg string, fields ...logger.Field) {
