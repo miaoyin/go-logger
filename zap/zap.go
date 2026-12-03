@@ -11,7 +11,7 @@ import (
 //   配置文件参数
 //-------------------------------------------------
 
-// ConfigOptions 选项
+// ConfigOptions 业务配置
 type ConfigOptions struct {
     //日志级别
     Level      string
@@ -22,8 +22,7 @@ type ConfigOptions struct {
     EnableHooks   []string
 }
 
-
-// BuildZapOptions 构造选项
+// BuildZapOptions 从业务配置生成zap.Option
 func BuildZapOptions(cfg ConfigOptions) []zap.Option {
     var opts []zap.Option
 
@@ -55,35 +54,32 @@ func BuildZapOptions(cfg ConfigOptions) []zap.Option {
 //   构造参数参数
 //-------------------------------------------------
 
-//CoreBuildOption 构建core
-type CoreBuildOption struct{
-    // 编码器配置
+//CoreConfig 构造core
+type CoreConfig struct {
     EncoderType string // json / console
     EncoderCfg  zapcore.EncoderConfig
-
-    // 输出目标集合：file、stdout、remote、errorFile 全部塞这里
-    Writers []zapcore.WriteSyncer
-
-    // 日志级别
-    Level zapcore.LevelEnabler
-
-    // 全局固定字段，每个日志都带上（env/node等）
-    InitialFields []zap.Field
-
-    // zap hooks
-    Hooks []func(zapcore.Entry) error
-    // zap额外option，比如AddCaller、AddStacktrace
-    ZapOptions []zap.Option
+    Writers     []zapcore.WriteSyncer // 多路输出
+    Level       zapcore.LevelEnabler  // core层级别过滤
 }
 
-//NewDefaultCoreOption 默认参数
-func NewDefaultCoreOption() CoreBuildOption {
+//LoggerConfig 构造logger
+type LoggerConfig struct {
+    InitialFields []zap.Field                 // 全局固定字段
+    ZapOptions    []zap.Option                // AddCaller、AddStacktrace等
+    Hooks         []func(zapcore.Entry) error // logger hooks
+}
+
+func NewDefaultCoreConfig() CoreConfig {
     encCfg := zap.NewProductionEncoderConfig()
     encCfg.EncodeName = zapcore.FullNameEncoder
-
-    return CoreBuildOption{
+    return CoreConfig{
         EncoderType: "json",
         EncoderCfg:  encCfg,
+    }
+}
+
+func NewDefaultLoggerConfig() LoggerConfig {
+    return LoggerConfig{
         ZapOptions: []zap.Option{
             zap.AddCaller(),
         },
@@ -94,35 +90,45 @@ func NewDefaultCoreOption() CoreBuildOption {
 //   构造入口
 //-------------------------------------------------
 
-//BuildCore 构建core
-func BuildCore(opt CoreBuildOption) (zapcore.Core, *zap.Logger, error) {
+func buildCore(coreCfg CoreConfig) (zapcore.Core, error) {
     var enc zapcore.Encoder
-    switch opt.EncoderType {
+    switch coreCfg.EncoderType {
     case "json":
-        enc = zapcore.NewJSONEncoder(opt.EncoderCfg)
+        enc = zapcore.NewJSONEncoder(coreCfg.EncoderCfg)
     case "console":
-        enc = zapcore.NewConsoleEncoder(opt.EncoderCfg)
+        enc = zapcore.NewConsoleEncoder(coreCfg.EncoderCfg)
     default:
-        return nil, nil, fmt.Errorf("unsupported encoder type: %s", opt.EncoderType)
+        return nil, fmt.Errorf("unsupported encoder type: %s", coreCfg.EncoderType)
     }
 
-    // 多路输出：多个WriteSyncer
-    multiWs := zapcore.NewMultiWriteSyncer(opt.Writers...)
+    multiWs := zapcore.NewMultiWriteSyncer(coreCfg.Writers...)
+    core := zapcore.NewCore(enc, multiWs, coreCfg.Level)
+    return core, nil
+}
 
-    //多core
-    core := zapcore.NewCore(enc, multiWs, opt.Level)
+//NewLogger 使用core组装
+func NewLogger(core zapcore.Core, loggerCfg LoggerConfig) *zap.Logger {
+    // 基础logger
+    zl := zap.New(core, loggerCfg.ZapOptions...)
 
-    //创建logger
-    zl := zap.New(core, opt.ZapOptions...)
-
-    //固定fields
-    if len(opt.InitialFields) > 0 {
-        zl = zl.With(opt.InitialFields...)
+    // 全局固定字段
+    if len(loggerCfg.InitialFields) > 0 {
+        zl = zl.With(loggerCfg.InitialFields...)
     }
 
-    //钩子
-    for _, h := range opt.Hooks {
-        zl = zl.WithOptions(zap.Hooks(h))
+    // 一次性传入全部hooks，不要循环多次WithOptions
+    if len(loggerCfg.Hooks) > 0 {
+        zl = zl.WithOptions(zap.Hooks(loggerCfg.Hooks...))
     }
-    return core, zl, nil
+    return zl
+}
+
+//BuildZap 配置构建
+func BuildZap(coreCfg CoreConfig, loggerCfg LoggerConfig) (*zap.Logger, error) {
+    core, err := buildCore(coreCfg)
+    if err != nil {
+        return nil, err
+    }
+    logger := NewLogger(core, loggerCfg)
+    return logger, nil
 }
