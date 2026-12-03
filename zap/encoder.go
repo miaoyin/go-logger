@@ -13,37 +13,39 @@ import (
 
 type EncoderFactory func(zapcore.EncoderConfig) zapcore.Encoder
 
-var encoderRegistry = map[string]EncoderFactory{
+var encoderFactoryRegistry = map[string]EncoderFactory{
 	"json":    zapcore.NewJSONEncoder,
 	"console": zapcore.NewConsoleEncoder,
 }
 
 // RegisterEncoder 注册钩子
-func RegisterEncoder(name string, fn EncoderFactory) {
-	encoderRegistry[name] = fn
+func RegisterEncoder(encoderType string, fn EncoderFactory) {
+	encoderFactoryRegistry[encoderType] = fn
 }
 
-func GetEncoder(name string) EncoderFactory {
-	v, ok := encoderRegistry[name]
+//MakeEncoder 工厂方法
+func MakeEncoder(encoderType string, encoderCfg zapcore.EncoderConfig) (zapcore.Encoder, error) {
+	fn, ok := encoderFactoryRegistry[encoderType]
 	if !ok {
-		return nil
+		return nil, fmt.Errorf("unsupported encoder type: %s", encoderType)
 	}
-	return v
+	return fn(encoderCfg), nil
 }
 
 // ------------------------------------------
 //	encoder 构建函数
 // ------------------------------------------
 
-// NewDefaultEncoder 默认encoder
-func NewDefaultEncoder(name string) (zapcore.Encoder, error) {
+// DefaultEncoder 默认encoder
+func DefaultEncoder(encoderType string) (zapcore.Encoder, error) {
+	return MakeEncoder(encoderType, DefaultEncoderConfig())
+}
+
+//DefaultEncoderConfig 默认配置
+func DefaultEncoderConfig() zapcore.EncoderConfig {
 	encCfg := zap.NewProductionEncoderConfig()
 	encCfg.TimeKey = "ts"
 	encCfg.EncodeTime = zapcore.ISO8601TimeEncoder
 	encCfg.EncodeLevel = zapcore.CapitalLevelEncoder
-	fn := GetEncoder(name)
-	if fn == nil {
-		return nil, fmt.Errorf("unknown encoder %s", name)
-	}
-	return fn(encCfg), nil
+	return encCfg
 }

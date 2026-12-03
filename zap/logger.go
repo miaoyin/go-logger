@@ -10,7 +10,7 @@ type zapLogger struct {
     raw *zap.Logger
 }
 
-func New(raw *zap.Logger) logger.Logger {
+func NewLogger(raw *zap.Logger) logger.Logger {
     return &zapLogger{raw: raw.WithOptions(zap.AddCallerSkip(1))}
 }
 
@@ -32,7 +32,7 @@ func (z *zapLogger) Error(msg string, fields ...logger.Field) {
 
 func (z *zapLogger) With(fields ...logger.Field) logger.Logger {
     newZap :=z.raw.With(convertFields(fields)...)
-    return New(newZap)
+    return NewLogger(newZap)
 }
 
 func convertFields(fs []logger.Field) []zap.Field {
