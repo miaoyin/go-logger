@@ -19,27 +19,27 @@ func NewLogger(raw *zap.Logger) logger.Logger {
 //Debug 调试日志
 // kvs支持zap.Field
 func (z *zapLogger) Debug(msg string, kvs ...any) {
-    z.raw.Debug(msg, kvsToZapFields(kvs)...)
+    z.raw.Debug(msg, KVvsToZapFields(kvs)...)
 }
 
 func (z *zapLogger) Info(msg string, kvs ...any) {
-    z.raw.Info(msg, kvsToZapFields(kvs)...)
+    z.raw.Info(msg, KVvsToZapFields(kvs)...)
 }
 
 func (z *zapLogger) Warn(msg string, kvs ...any) {
-    z.raw.Warn(msg, kvsToZapFields(kvs)...)
+    z.raw.Warn(msg, KVvsToZapFields(kvs)...)
 }
 
 func (z *zapLogger) Error(msg string, kvs ...any) {
-    z.raw.Error(msg, kvsToZapFields(kvs)...)
+    z.raw.Error(msg, KVvsToZapFields(kvs)...)
 }
 
 func (z *zapLogger) With(kvs ...any) logger.Logger {
-    newZap :=z.raw.With(kvsToZapFields(kvs)...)
+    newZap :=z.raw.With(KVvsToZapFields(kvs)...)
     return NewLogger(newZap)
 }
 
-func kvsToZapFields(kvs []any) []zap.Field {
+func KVvsToZapFields(kvs []any) []zap.Field {
     out := make([]zap.Field, 0, len(kvs)/2)
     i := 0
     for i < len(kvs) {
