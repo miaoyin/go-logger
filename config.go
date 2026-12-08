@@ -9,8 +9,8 @@ import "github.com/mitchellh/mapstructure"
 //     不理会zap.Option
 type LogOutput struct {
     //------------sink---------------
-    //唯一id
-    ID    string
+    //日志名称, 输出格式LoggerName
+    Name  string
     //类型file,console
     Type  string
     Level string
