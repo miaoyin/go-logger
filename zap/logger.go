@@ -39,6 +39,11 @@ func (z *zapLogger) With(kvs ...any) logger.Logger {
     return NewLogger(newZap)
 }
 
+func GetRawLogger(log logger.Logger) (*zap.Logger, bool){
+    zapLog, ok := log.(*zapLogger)
+    return zapLog.raw, ok
+}
+
 func KVvsToZapFields(kvs []any) []zap.Field {
     out := make([]zap.Field, 0, len(kvs)/2)
     i := 0
