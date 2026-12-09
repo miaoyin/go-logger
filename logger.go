@@ -20,13 +20,13 @@ type ContextLogger interface {
 //--------------------------------------------
 //  空实现
 //--------------------------------------------
-var _ Logger = (*NopLogger)(nil)
+var _ Logger = (*NoopLogger)(nil)
 
-//NopLogger 空实现
-type NopLogger struct{}
+//NoopLogger 空实现
+type NoopLogger struct{}
 
-func (l *NopLogger) Debug(msg string, kvs ...any) {}
-func (l *NopLogger) Info(msg string, kvs ...any)  {}
-func (l *NopLogger) Warn(msg string, kvs ...any)  {}
-func (l *NopLogger) Error(msg string, kvs ...any) {}
-func (l *NopLogger) With(kvs ...any) Logger { return &NopLogger{} }
+func (l *NoopLogger) Debug(msg string, kvs ...any) {}
+func (l *NoopLogger) Info(msg string, kvs ...any)  {}
+func (l *NoopLogger) Warn(msg string, kvs ...any)  {}
+func (l *NoopLogger) Error(msg string, kvs ...any) {}
+func (l *NoopLogger) With(kvs ...any) Logger { return &NoopLogger{} }
