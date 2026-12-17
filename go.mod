@@ -3,7 +3,6 @@ module github.com/miaoyin/go-logger
 go 1.20
 
 require (
-	github.com/mitchellh/mapstructure v1.5.0
 	go.uber.org/zap v1.28.0
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 )
